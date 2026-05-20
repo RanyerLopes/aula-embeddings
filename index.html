@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aula: Embeddings & APIs de LLM</title>
+
+  <!-- Fontshare: General Sans, Switzer, Instrument Serif -->
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@500,600,700&f[]=switzer@300,400,500,600,700&f[]=instrument-serif@400,400i&display=swap" rel="stylesheet">
+  <!-- Google Fonts: IBM Plex Mono, Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- reveal.js core (sem tema — usamos nosso próprio design system) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css" />
+
+  <style>
+    :root {
+      /* Cores (modo claro) */
+      --accent: #F83B0A;
+      --bg: #FFEDDB;
+      --surface: #FFF5EB;
+      --white: #FFFFFF;
+      --black: #050505;
+      --muted: rgba(0, 0, 0, 0.41);
+      --border: rgba(0, 0, 0, 0.1);
+      --divider: rgba(5, 5, 5, 0.2);
+
+      /* Tipografia */
+      --font-display: "General Sans", "Inter", system-ui, sans-serif;
+      --font-ui: "Switzer", "Inter", system-ui, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+      --font-serif: "Instrument Serif", Georgia, serif;
+      --font-functional: "Inter Display", "Inter", system-ui, sans-serif;
+
+      /* Sombras */
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-badge: 0px 0.6px 1.57px -1.5px rgba(0,0,0,0.17),
+                      0px 2.29px 5.95px -3px rgba(0,0,0,0.14),
+                      0px 10px 26px -4.5px rgba(0,0,0,0.02);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #131415;
+        --surface: #1A1C1D;
+        --white: #1E2021;
+        --black: #FFFFFF;
+        --muted: #9BA1A5;
+        --border: rgba(255, 255, 255, 0.1);
+        --divider: rgba(255, 255, 255, 0.2);
+      }
+      .reveal pre code { background: #272B2D !important; }
+      .card, blockquote { background: var(--surface) !important; }
+      .reveal h3 { color: var(--black) !important; }
+      .vec { background: var(--accent) !important; color: var(--white) !important; }
+    }
+
+    /* ===== Base reveal.js ===== */
+    html, body, .reveal, .reveal-viewport { background: var(--bg) !important; }
+    .reveal {
+      font-family: var(--font-display);
+      font-weight: 500;
+      color: var(--black);
+      letter-spacing: 0.01em;
+      line-height: 1.4em;
+    }
+    .reveal .slides { text-align: left; color: var(--black); }
+    .reveal .slides section { text-align: left; padding: 0 20px; color: var(--black); }
+    .reveal .slides section.title-slide { text-align: center; padding: 0 40px; }
+    .reveal .slides section > * { color: inherit; }
+
+    /* ===== Tipografia ===== */
+    .reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      color: var(--black);
+      letter-spacing: -0.02em;
+      line-height: 1.1em;
+      margin-bottom: 25px;
+      text-transform: none;
+    }
+    .reveal h1 { font-size: 52px; color: var(--accent); }
+    .reveal h2 { font-size: 44px; color: var(--accent); margin-bottom: 20px; }
+    .reveal h3 { font-size: 24px; color: var(--black); font-weight: 600; }
+    .reveal h4 { font-size: 20px; color: var(--accent); }
+
+    .reveal p, .reveal li {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.45em;
+      letter-spacing: 0.01em;
+      color: var(--black);
+    }
+    .reveal ul, .reveal ol { margin-left: 20px; }
+    .reveal li { margin-bottom: 14px; }
+    .reveal strong { font-weight: 600; color: var(--black); }
+    .reveal em { font-style: italic; }
+    .reveal a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+
+    /* Labels uppercase mono */
+    .section-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    /* ===== Code ===== */
+    .reveal code {
+      font-family: var(--font-mono);
+      background: var(--surface);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.85em;
+      border: 1px solid var(--border);
+    }
+    .reveal pre {
+      box-shadow: var(--shadow-card);
+      border-radius: 18px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .reveal pre code {
+      padding: 16px;
+      border-radius: 18px;
+      font-size: 13px;
+      line-height: 1.5em;
+      background: #1E2021;
+      color: #FFEDDB;
+      border: none;
+    }
+
+    /* ===== Blockquote ===== */
+    .reveal blockquote {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 18px;
+      padding: 16px 24px;
+      box-shadow: var(--shadow-card);
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1.4em;
+      width: 100%;
+      margin: 12px 0;
+    }
+
+    /* ===== Grids ===== */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-top: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; align-items: stretch; margin-top: 12px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; align-items: stretch; margin-top: 12px; }
+
+    /* ===== Cards ===== */
+    .card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+    }
+    .card h4 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--accent);
+      margin: 0 0 10px 0;
+    }
+    .card p, .card li { font-size: 19px; margin-bottom: 6px; }
+    .card ul { margin-left: 16px; }
+
+    /* ===== Pill button ===== */
+    .pill {
+      display: inline-block;
+      height: 32px;
+      line-height: 32px;
+      padding: 0 16px;
+      border-radius: 100px;
+      background: var(--white);
+      font-family: var(--font-functional);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--black);
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border);
+    }
+    .pill.accent { background: var(--accent); color: var(--white); border-color: transparent; }
+
+    /* ===== CTA banner ===== */
+    .cta-banner {
+      background: var(--accent);
+      border-radius: 29px;
+      padding: 25px 30px;
+      color: var(--white);
+      text-align: center;
+      margin-top: 18px;
+    }
+    .cta-banner h3 {
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: 30px;
+      color: var(--white);
+      margin: 0 0 10px 0;
+      line-height: 1.1em;
+    }
+
+    /* ===== Divider ===== */
+    .divider { height: 1px; background: var(--divider); margin: 16px 0; }
+
+    /* ===== Footnote ===== */
+    .footnote {
+      font-family: var(--font-ui);
+      color: var(--muted);
+      font-size: 17px;
+      font-weight: 400;
+      margin-top: 10px;
+    }
+    .center { text-align: center; }
+
+    /* ===== Tabela comparativa ===== */
+    table.compare {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      background: var(--surface);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      margin-top: 10px;
+    }
+    table.compare th, table.compare td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    table.compare th {
+      background: var(--accent);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+    }
+    table.compare tr:last-child td { border-bottom: none; }
+
+    /* ===== Vetor inline ===== */
+    .vec {
+      font-family: var(--font-mono);
+      background: var(--black);
+      color: var(--bg);
+      padding: 5px 10px;
+      border-radius: 8px;
+      display: inline-block;
+      font-size: 14px;
+    }
+
+    /* ===== Hero do título ===== */
+    .title-slide h1.hero {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: -3px;
+      color: var(--accent);
+      font-size: 110px;
+      line-height: 1.1em;
+      margin-bottom: 25px;
+    }
+    .title-slide .kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+
+    /* ===== Slides de capa — estilo unificado: preto + laranja ===== */
+    .title-slide,
+    .module-cover,
+    .closing-cover {
+      background: #050505 !important;
+      color: var(--accent);
+      text-align: center;
+    }
+    .title-slide h1,  .title-slide h2,  .title-slide h3,
+    .module-cover h1, .module-cover h2,
+    .closing-cover h1, .closing-cover h2, .closing-cover h3 {
+      color: var(--accent) !important;
+    }
+    .title-slide .kicker,
+    .module-cover .kicker,
+    .closing-cover .kicker {
+      color: var(--accent);
+      opacity: 0.85;
+    }
+    .title-slide .footnote,
+    .module-cover .footnote,
+    .closing-cover .footnote {
+      color: rgba(255, 255, 255, 0.55) !important;
+    }
+
+    .interval-cover h1 { color: var(--accent); }
+
+    /* Centralização vertical nos slides de capa */
+    .reveal .slides > section.title-slide,
+    .reveal .slides > section.module-cover,
+    .reveal .slides > section.closing-cover {
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+    }
+
+    /* reveal extras */
+    .reveal .progress { color: var(--accent); height: 4px; }
+    .reveal .slide-number {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: transparent;
+      color: var(--muted);
+    }
+    .reveal .controls { color: var(--accent); }
+
+    .two-col-text { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px; }
+    .small { font-size: 14px; }
+
+    /* Mobile */
+    @media (max-width: 809px) {
+      .reveal h1 { font-size: 36px; }
+      .reveal h2 { font-size: 28px; }
+      .reveal p, .reveal li, .reveal blockquote { font-size: 15px; }
+      .grid-2, .grid-3, .grid-4, .two-col-text { grid-template-columns: 1fr; gap: 12px; }
+      .title-slide h1.hero { font-size: 64px; letter-spacing: -2px; }
+      .cta-banner h3 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ============================================================== -->
+<!-- ABERTURA (3 slides)                                             -->
+<!-- ============================================================== -->
+
+<!-- 1 -->
+<section class="title-slide">
+  <div class="kicker">Aula 01 — IA Prática · ~4 horas</div>
+  <h1 class="hero">Embeddings<br/>&amp; APIs LLM</h1>
+  <p class="footnote">Fundamentos de Vetorização + Exploração de APIs de Modelos de Linguagem · Iniciantes com noção de código</p>
+</section>
+
+<!-- 2 -->
+<section>
+  <div class="section-tag">Agenda &amp; Combinados</div>
+  <h2>O que veremos hoje</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Bloco 1 · Embeddings</h4>
+      <ul>
+        <li>Por que vetorizar texto?</li>
+        <li>Bag-of-Words, TF-IDF e suas limitações</li>
+        <li>Embeddings modernos e similaridade do cosseno</li>
+        <li>Demo Hugging Face e bancos de vetores</li>
+        <li>Aplicações: busca semântica, RAG, clustering</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Bloco 2 · APIs de LLM</h4>
+      <ul>
+        <li>O que é um LLM e uma API</li>
+        <li>Anatomia da chamada, tokens e custo</li>
+        <li>OpenAI, Gemini, Groq, Hugging Face</li>
+        <li>Prompt engineering e saída estruturada</li>
+        <li>RAG + boas práticas em produção</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top: 16px; display: inline-block; min-width: 260px;"><h4>☕ Pausa</h4><p>15 min de intervalo entre os blocos.</p></div>
+  <p class="footnote">💬 Perguntas são bem-vindas a qualquer momento. Vamos misturar teoria + analogias + código real em Python.</p>
+</section>
+
+<!-- ============================================================== -->
+<!-- MÓDULO 1 — EMBEDDINGS (15 slides)                               -->
+<!-- ============================================================== -->
+
+<!-- 3 -->
+<section class="title-slide module-cover">
+  <div class="kicker">Módulo 1 · ~1h40</div>
+  <h1 class="hero" style="color: var(--accent);">Embeddings</h1>
+  <p class="footnote" style="color: rgba(255,255,255,0.55);">Fundamentos de vetorização e como o computador entende significado</p>
+</section>
+
+<!-- 4 -->
+<section>
+  <div class="section-tag">O problema central</div>
+  <h2>Como o computador "lê" uma frase?</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>👀 O humano vê significado</h4>
+      <p><em>"O gato dorme no sofá."</em></p>
+      <p>Entendemos contexto, intenção, sentimento.</p>
+    </div>
+    <div class="card">
+      <h4>💻 O computador só faz contas</h4>
+      <p><span class="vec">[0.12, -0.43, 0.88, ...]</span></p>
+      <p>Precisa de <strong>números</strong> pra trabalhar.</p>
+    </div>
+  </div>
+  <blockquote>
+    Transformar texto em números chama-se <strong>vetorização</strong>. É a base de todo modelo de IA que lida com linguagem.
+  </blockquote>
+  <p class="footnote">📌 Todo modelo de Machine Learning, lá no fundo, só sabe trabalhar com matrizes de números. Texto, imagem, áudio — tudo precisa virar vetor primeiro.</p>
+</section>
+
+<!-- 5 -->
+<section>
+  <div class="section-tag">Analogia &amp; Conceito</div>
+  <h2>Vetor é só uma lista de números 🍕</h2>
+  <p>Imagine descrever pizzas por características numéricas:</p>
+  <pre><code class="language-python">margherita   = [queijo: 8, molho: 7, carne: 0, picante: 1]
+pepperoni    = [queijo: 7, molho: 6, carne: 9, picante: 5]
+quatro_queij = [queijo: 10, molho: 4, carne: 0, picante: 0]</code></pre>
+  <p>Agora dá pra responder: <em>"qual é mais parecida com a Margherita?"</em> Basta comparar os números.</p>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Cada dimensão = uma característica</h4>
+      <p>2D = dá pra desenhar. 768D, 1536D, 3072D = o que modelos modernos usam.</p>
+    </div>
+    <div class="card">
+      <h4>🎯 Ideia central</h4>
+      <p>Textos parecidos → vetores <strong>próximos no espaço</strong>. Tudo gira em torno disso.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section>
+  <div class="section-tag">Técnicas clássicas</div>
+  <h2>Bag-of-Words e TF-IDF</h2>
+  <p>Antes dos embeddings modernos, já se vetorizava texto há décadas:</p>
+  <div class="grid-2">
+    <div class="card">
+      <h4>1. Bag-of-Words (BoW)</h4>
+      <p>Conta quantas vezes cada palavra aparece. Vocabulário <code>[gato, cachorro, dorme, corre]</code>:</p>
+      <pre><code class="language-python">"O gato dorme"          → [1, 0, 1, 0]
+"O cachorro corre"      → [0, 1, 0, 1]
+"O gato e o cachorro"   → [1, 1, 0, 0]</code></pre>
+    </div>
+    <div class="card">
+      <h4>2. TF-IDF</h4>
+      <p>BoW + peso que <strong>destaca palavras raras e importantes</strong>.</p>
+      <p>"o", "de", "que" aparecem em tudo → peso baixo. "vacina" só em saúde → peso alto.</p>
+      <p>Bom pra busca por palavra-chave e classificação simples. <strong>Ainda é muito usado!</strong></p>
+    </div>
+  </div>
+  <blockquote>
+    ⚠️ <strong>Limitações:</strong> ignora a ordem ("cachorro morde homem" = "homem morde cachorro") e não entende sinônimos ("carro" ≠ "automóvel" para o modelo).
+  </blockquote>
+</section>
+
+<!-- 7 -->
+<section>
+  <div class="section-tag">Embedding</div>
+  <h2>E se o vetor capturasse <em>significado</em>?</h2>
+  <blockquote>
+    Um <strong>embedding</strong> é um vetor que representa o <strong>significado</strong> de uma palavra ou frase — não só sua aparência.
+  </blockquote>
+  <p>Word2Vec (Google, 2013) revelou que embeddings capturam <strong>relações semânticas</strong>:</p>
+  <pre><code class="language-python">embedding("rei") - embedding("homem") + embedding("mulher") ≈ embedding("rainha")
+embedding("Paris") - embedding("França") + embedding("Itália") ≈ embedding("Roma")</code></pre>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Como são criados?</h4>
+      <p>O modelo lê <strong>bilhões de frases</strong> e treina a prever palavras que faltam ("O gato ___ no sofá"). Pra acertar, aprende a posicionar palavras parecidas <em>juntas no espaço</em>.</p>
+    </div>
+    <div class="card">
+      <h4>O princípio (Firth, 1957)</h4>
+      <p><em>"Você conhecerá uma palavra pela companhia que ela mantém."</em> Palavras que aparecem em contextos parecidos têm vetores parecidos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section>
+  <div class="section-tag">Evolução</div>
+  <h2>Como chegamos até aqui</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h4>📜 Geração antiga (2013-14)</h4>
+      <p><strong>Word2Vec / GloVe</strong> — 1 vetor por palavra, sem contexto. "Banco" financeiro e "banco" de praça geravam o mesmo vetor.</p>
+      <p class="small" style="color: var(--muted);">Superado para a maioria dos casos.</p>
+    </div>
+    <div class="card" style="border: 2px solid var(--accent);">
+      <h4>⭐ Usaremos hoje (2019+)</h4>
+      <p><strong>Sentence-Transformers</strong> — vetoriza frases inteiras, multilíngue, gratuito e roda local. Ótimo custo-benefício.</p>
+      <p class="small" style="color: var(--accent);">✅ Foco da aula</p>
+    </div>
+    <div class="card">
+      <h4>🚀 Via API (2024)</h4>
+      <p><strong>OpenAI text-embedding-3</strong> — qualidade máxima, paga por uso. Vale quando precisar de mais precisão no projeto real.</p>
+      <p class="small" style="color: var(--muted);">Opcional / produção.</p>
+    </div>
+  </div>
+  <blockquote>
+    Não precisa memorizar a lista toda — o que importa é: <strong>Sentence-Transformers resolve 80% dos casos</strong>, é grátis e você já vai usar hoje.
+  </blockquote>
+</section>
+
+<!-- 9 -->
+<section>
+  <div class="section-tag">Métrica + Código</div>
+  <h2>Medindo "parecido": similaridade do cosseno 📏</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Ideia</h4>
+      <p>Mede o <strong>ângulo</strong> entre dois vetores, ignorando o "tamanho":</p>
+      <ul>
+        <li>~1.0 → quase iguais</li>
+        <li>~0.0 → nada a ver</li>
+        <li>~-1.0 → opostos</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Por que cosseno?</h4>
+      <p>Distância euclidiana se confunde com tamanho de vetor. Cosseno olha só a <strong>direção</strong> — que é onde mora o significado.</p>
+    </div>
+  </div>
+  <pre><code class="language-python">from sentence_transformers import SentenceTransformer, util
+
+modelo = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
+
+frases = [
+    "O cachorro está correndo no parque.",
+    "Um cão brinca na praça.",
+    "Receita de bolo de chocolate.",
+]
+emb = modelo.encode(frases)
+
+print(util.cos_sim(emb[0], emb[1]))  # ~0.80 — parecidas (sem usar palavras iguais!)
+print(util.cos_sim(emb[0], emb[2]))  # ~0.10 — sem relação</code></pre>
+</section>
+
+<!-- Pausa prática 1 -->
+<section>
+  <div class="section-tag">🧪 Pausa prática</div>
+  <h2>Roda no teu notebook agora</h2>
+  <pre><code class="language-bash">pip install sentence-transformers</code></pre>
+  <pre><code class="language-python">from sentence_transformers import SentenceTransformer, util
+
+modelo = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
+
+# Troque por frases do SEU dia a dia!
+frases = ["Preciso remarcar minha consulta.", "Quero cancelar o agendamento."]
+emb = modelo.encode(frases)
+print(util.cos_sim(emb[0], emb[1]))</code></pre>
+  <blockquote>
+    🎯 Troque as frases. Use palavras totalmente diferentes que falem da mesma coisa. O número vai surpreender você.
+  </blockquote>
+</section>
+
+<!-- 10 -->
+<section>
+  <div class="section-tag">Aplicações</div>
+  <h2>Pra que servem embeddings na prática?</h2>
+  <div class="grid-3">
+    <div class="card"><h4>🔍 Busca semântica</h4><p>Buscar por <em>significado</em>, não palavra exata.</p></div>
+    <div class="card"><h4>🏷️ Classificação</h4><p>Spam, sentimento, intenção — sem regras fixas.</p></div>
+    <div class="card"><h4>👯 Deduplicação</h4><p>Achar perguntas iguais escritas de jeitos diferentes.</p></div>
+    <div class="card"><h4>🧩 Clustering</h4><p>Agrupar textos parecidos automaticamente.</p></div>
+    <div class="card"><h4>🤖 RAG</h4><p>Dar "memória" para um chatbot buscar trechos relevantes.</p></div>
+    <div class="card"><h4>🎯 Recomendação</h4><p>"Quem leu isso, leu aquilo." Conteúdo + perfil.</p></div>
+  </div>
+  <p class="footnote">💡 Tudo isso vira código de ~20 linhas com sentence-transformers + numpy. Vamos ver o exemplo mais útil agora.</p>
+</section>
+
+<!-- 11 -->
+<section>
+  <div class="section-tag">Caso de uso favorito</div>
+  <h2>Busca semântica em um FAQ 🔍</h2>
+  <p>Loja com 500 perguntas no FAQ. Usuário digita: <em>"Como eu devolvo o que comprei?"</em> Mas o FAQ cadastrado é <em>"Política de troca e reembolso"</em>.</p>
+  <p>❌ Busca por palavra-chave não acha. ✅ Embedding entende que falam da mesma coisa.</p>
+  <pre><code class="language-python">from sentence_transformers import SentenceTransformer, util
+
+modelo = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
+
+faq = [
+    "Política de troca e reembolso.",
+    "Como rastrear meu pedido.",
+    "Formas de pagamento aceitas.",
+    "Prazo de entrega para o Nordeste.",
+]
+faq_emb = modelo.encode(faq)         # vetoriza UMA VEZ
+
+pergunta = "Como eu devolvo o que comprei?"
+p_emb = modelo.encode(pergunta)
+
+scores = util.cos_sim(p_emb, faq_emb)[0]
+print("Resposta sugerida:", faq[scores.argmax()])
+# → "Política de troca e reembolso."</code></pre>
+</section>
+
+<!-- 12 -->
+<section>
+  <div class="section-tag">Infraestrutura</div>
+  <h2>Bancos de vetores (vector DBs)</h2>
+  <p>Com milhões de textos, não dá pra comparar um a um. Usa-se um <strong>vector DB</strong> que encontra os N mais próximos em milissegundos:</p>
+  <div class="grid-3">
+    <div class="card"><h4>FAISS</h4><p>Biblioteca do Meta. Local, gratuita, super rápida. Ótima pra começar.</p></div>
+    <div class="card"><h4>Chroma</h4><p>Open-source, API simples em Python. Default em projetos pequenos/médios.</p></div>
+    <div class="card"><h4>Pinecone / Weaviate / Qdrant</h4><p>Serviços gerenciados na nuvem. Para produção em escala.</p></div>
+  </div>
+  <p class="footnote">Todos resolvem o mesmo problema: <em>"dado este vetor, ache os N mais parecidos rapidamente"</em> (algoritmos como HNSW, IVF, etc.).</p>
+</section>
+
+<!-- 13 -->
+<section>
+  <div class="section-tag">Hands-on</div>
+  <h2>Hugging Face: o "GitHub dos modelos" 🤗</h2>
+  <p>Plataforma com milhares de modelos prontos. Para embeddings, a estrela é <code>sentence-transformers</code> (gratuito, roda local).</p>
+  <pre><code class="language-bash">pip install sentence-transformers</code></pre>
+  <pre><code class="language-python">from sentence_transformers import SentenceTransformer
+
+# Baixa o modelo só na primeira vez (~400 MB)
+modelo = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
+
+vetor = modelo.encode("Aprender IA é divertido.")
+print(len(vetor))      # 384 → tamanho do embedding
+print(vetor[:5])       # [0.04, -0.12, 0.31, ...]</code></pre>
+  <p><strong>Modelos populares para PT-BR:</strong></p>
+  <ul>
+    <li><code>paraphrase-multilingual-MiniLM-L12-v2</code> — 384d, leve, ótimo custo-benefício</li>
+    <li><code>paraphrase-multilingual-mpnet-base-v2</code> — 768d, mais preciso, mais pesado</li>
+    <li><code>BAAI/bge-m3</code> — estado da arte multilíngue (2024)</li>
+  </ul>
+</section>
+
+<!-- 14 -->
+<section>
+  <div class="section-tag">Trade-offs &amp; Cuidados</div>
+  <h2>Dimensão, custo e limitações</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>📐 Dimensões</h4>
+      <table class="compare" style="font-size: 12px;">
+        <tr><th>Modelo</th><th>Dim</th></tr>
+        <tr><td>MiniLM</td><td>384</td></tr>
+        <tr><td>MPNet</td><td>768</td></tr>
+        <tr><td>OpenAI small</td><td>1536</td></tr>
+        <tr><td>OpenAI large</td><td>3072</td></tr>
+      </table>
+      <p class="small">Regra: comece pequeno, só aumente se a qualidade não bastar.</p>
+    </div>
+    <div class="card">
+      <h4>⚠️ Armadilhas</h4>
+      <ul>
+        <li><strong>Idioma</strong>: use "multilingual" pra PT</li>
+        <li><strong>Limite de tokens</strong>: 256/512 — textos longos precisam ser quebrados em <em>chunks</em></li>
+        <li><strong>Viés</strong>: herdam preconceitos do treino</li>
+        <li><strong>Versão</strong>: trocou o modelo? Re-vetorize tudo</li>
+        <li><strong>Custo</strong>: local é grátis (precisa máquina), API custa por requisição</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section>
+  <div class="section-tag">Fim do Módulo 1</div>
+  <h2>Recap: 6 ideias pra levar pra casa</h2>
+  <ol>
+    <li>Texto precisa virar número → <strong>vetorização</strong>.</li>
+    <li>BoW e TF-IDF contam palavras — funcionam, mas não pegam significado.</li>
+    <li><strong>Embeddings</strong> são vetores que carregam <strong>significado</strong>.</li>
+    <li>Textos parecidos → vetores próximos. Medimos com <strong>similaridade do cosseno</strong>.</li>
+    <li>Aplicações: busca semântica, classificação, RAG, clustering, recomendação.</li>
+    <li>Ferramenta default: <strong>Hugging Face / sentence-transformers</strong> (grátis e local) ou <strong>OpenAI embeddings</strong> (via API).</li>
+  </ol>
+  <div class="cta-banner">
+    <h3>☕ Intervalo de 15 minutos</h3>
+    <span class="pill">voltamos pro Módulo 2 →</span>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- MÓDULO 2 — APIs DE LLM (17 slides)                              -->
+<!-- ============================================================== -->
+
+<!-- 16 -->
+<section class="title-slide module-cover">
+  <div class="kicker">Módulo 2 · ~1h40</div>
+  <h1 class="hero" style="color: var(--accent);">APIs de LLM</h1>
+  <p class="footnote" style="color: rgba(255,255,255,0.55);">OpenAI · Gemini · Groq · Hugging Face</p>
+</section>
+
+<!-- 17 -->
+<section>
+  <div class="section-tag">Definição</div>
+  <h2>O que é um LLM, em 1 slide</h2>
+  <blockquote>
+    <strong>LLM (Large Language Model)</strong> é um modelo treinado para <strong>prever a próxima palavra</strong> em um texto, usando uma quantidade absurda de dados (~trilhões de tokens) e parâmetros (bilhões).
+  </blockquote>
+  <p>Como funciona, em 5 passos:</p>
+  <ol>
+    <li>Você manda um texto (o <strong>prompt</strong>).</li>
+    <li>O modelo quebra em <strong>tokens</strong> (pedaços ≈ sílabas).</li>
+    <li>Calcula a <strong>probabilidade da próxima palavra</strong>.</li>
+    <li>Escolhe uma palavra, anexa, e <strong>repete</strong> o processo.</li>
+    <li>Para quando "achar que terminou" ou bater o limite.</li>
+  </ol>
+  <p>Exemplos famosos: <strong>GPT-4o</strong> (OpenAI), <strong>Gemini 1.5</strong> (Google), <strong>Claude</strong> (Anthropic), <strong>Llama 3</strong> (Meta), <strong>Mistral</strong>, <strong>Qwen</strong>.</p>
+  <p class="footnote">📌 Sim, é "autocompletar muito bom". Mas com treino tão grande que parece raciocinar.</p>
+</section>
+
+<!-- 18 -->
+<section>
+  <div class="section-tag">API + Decisão</div>
+  <h2>O que é uma API? E por que usar?</h2>
+  <blockquote>
+    <strong>API</strong> = porta de entrada de um serviço. Você manda no formato certo, recebe no formato certo. Como pedir no iFood: pedido vai, comida volta.
+  </blockquote>
+  <div class="grid-2">
+    <div class="card">
+      <h4>✅ Vantagens de usar API</h4>
+      <ul>
+        <li>Sem GPU caríssima</li>
+        <li>Modelos top da indústria</li>
+        <li>Pronto em 5 minutos</li>
+        <li>Atualizações automáticas</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>⚠️ Cuidados</h4>
+      <ul>
+        <li>Custa por uso (tokens)</li>
+        <li>Seus dados saem da sua máquina</li>
+        <li>Depende de internet</li>
+        <li>Sujeito a mudanças do provedor</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 19 -->
+<section>
+  <div class="section-tag">Anatomia</div>
+  <h2>Anatomia de uma chamada</h2>
+  <p>Quase todas as APIs seguem o mesmo formato:</p>
+  <pre><code class="language-json">{
+  "model": "gpt-4o-mini",
+  "messages": [
+    { "role": "system",    "content": "Você é um professor paciente." },
+    { "role": "user",      "content": "Explique o que é um embedding." }
+  ],
+  "temperature": 0.7,
+  "max_tokens": 500
+}</code></pre>
+  <table class="compare">
+    <tr><th>Role</th><th>Quem é</th><th>Para quê</th></tr>
+    <tr><td><code>system</code></td><td>Você, dando regras</td><td>Personalidade, formato, restrições</td></tr>
+    <tr><td><code>user</code></td><td>O usuário final</td><td>A pergunta ou pedido</td></tr>
+    <tr><td><code>assistant</code></td><td>O próprio modelo</td><td>Histórico das respostas anteriores</td></tr>
+  </table>
+</section>
+
+<!-- 20 -->
+<section>
+  <div class="section-tag">Conversa</div>
+  <h2>Multi-turno: o LLM <em>não tem memória</em> sozinho</h2>
+  <p>A cada chamada, você precisa mandar <strong>todo o histórico</strong>. Quem guarda contexto é o seu código:</p>
+  <pre><code class="language-python">historico = [
+  {"role": "system",    "content": "Responda sempre em PT-BR e em 1 frase."},
+  {"role": "user",      "content": "O que é Python?"},
+  {"role": "assistant", "content": "Python é uma linguagem de programação versátil."},
+  {"role": "user",      "content": "E pra que ela serve?"}
+]
+# A cada nova mensagem, anexe e mande tudo de novo.</code></pre>
+  <div class="grid-2">
+    <div class="card">
+      <h4>💡 Implicações</h4>
+      <ul>
+        <li>O histórico cresce → custo cresce.</li>
+        <li>Tem que respeitar o limite de contexto.</li>
+        <li>Você pode "resumir" mensagens antigas pra economizar.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🎛️ Truque comum</h4>
+      <p>Mantenha as últimas N trocas + um resumo do início. É assim que ChatGPT lida com conversas longas internamente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 21 -->
+<section>
+  <div class="section-tag">Parâmetros</div>
+  <h2>Os parâmetros essenciais</h2>
+  <div class="grid-4">
+    <div class="card">
+      <h4>🌡️ temperature</h4>
+      <p><code>0</code> = determinístico<br/><code>0.7</code> = equilíbrio<br/><code>1.5</code> = caos</p>
+    </div>
+    <div class="card">
+      <h4>📏 max_tokens</h4>
+      <p>Limite da resposta. Evita "livro" e conta inflada.</p>
+    </div>
+    <div class="card">
+      <h4>🎯 top_p</h4>
+      <p>Outro controle de diversidade. Mexa em <em>temperature</em> OU <em>top_p</em>, não nos dois.</p>
+    </div>
+    <div class="card">
+      <h4>🛑 stop</h4>
+      <p>Sequências que fazem o modelo parar. Útil pra forçar formato.</p>
+    </div>
+  </div>
+  <blockquote>
+    🔑 <strong>Regra de bolso:</strong> classificação/extração → <code>temperature=0</code>. Criativo (copy, ideias) → <code>0.7-1.0</code>. Sempre defina <code>max_tokens</code> em produção.
+  </blockquote>
+</section>
+
+<!-- 22 -->
+<section>
+  <div class="section-tag">Tokens, Custos &amp; Chaves</div>
+  <h2>A moeda dos LLMs: tokens 💰</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Regra de bolso (PT-BR)</h4>
+      <ul>
+        <li>1 token ≈ 2 a 4 caracteres</li>
+        <li>1.000 tokens ≈ 600-700 palavras</li>
+        <li>1 página A4 ≈ 500 tokens</li>
+        <li><em>"Bom dia, tudo bem?"</em> → ~7 tokens</li>
+      </ul>
+      <p class="footnote">🔧 Tokenizador online: <a href="https://platform.openai.com/tokenizer" target="_blank">platform.openai.com/tokenizer</a></p>
+    </div>
+    <div class="card">
+      <h4>Preços por 1M tokens (2024-25)</h4>
+      <table class="compare" style="font-size: 11px;">
+        <tr><th>Modelo</th><th>In</th><th>Out</th></tr>
+        <tr><td>gpt-4o-mini</td><td>$0,15</td><td>$0,60</td></tr>
+        <tr><td>gpt-4o</td><td>$2,50</td><td>$10,00</td></tr>
+        <tr><td>gemini-1.5-flash</td><td>$0,07</td><td>$0,30</td></tr>
+        <tr><td>gemini-1.5-pro</td><td>$1,25</td><td>$5,00</td></tr>
+        <tr><td>Groq Llama 70B</td><td>$0,59</td><td>$0,79</td></tr>
+      </table>
+    </div>
+  </div>
+  <pre><code class="language-bash"># 🔑 Chaves em variável de ambiente — NUNCA no código!
+export OPENAI_API_KEY="sk-..."     ; export GEMINI_API_KEY="..."
+export GROQ_API_KEY="gsk_..."      ; export HF_TOKEN="hf_..."</code></pre>
+  <p class="footnote">🚨 Se vazar no GitHub, alguém pode <strong>gastar seu dinheiro</strong>. Use <code>.env</code> + <code>.gitignore</code>.</p>
+</section>
+
+<!-- Checkpoint Bloco 2 -->
+<section>
+  <div class="section-tag">Checkpoint · Bloco 2</div>
+  <h2>Até aqui você já sabe 🎯</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h4>🧠 O que é um LLM</h4>
+      <p>Modelo que prevê a próxima palavra. "Autocompletar muito bom" treinado em trilhões de tokens — parece raciocinar.</p>
+    </div>
+    <div class="card">
+      <h4>📬 Anatomia da chamada</h4>
+      <p>Roles <code>system</code>, <code>user</code>, <code>assistant</code>. Você guarda o histórico. O modelo responde sem memória própria.</p>
+    </div>
+    <div class="card">
+      <h4>💰 Tokens e custo</h4>
+      <p>~4 caracteres = 1 token. Sempre monitore quanto cada chamada consome antes de escalar.</p>
+    </div>
+  </div>
+  <blockquote>
+    Agora vamos ver <strong>quem são os 4 provedores</strong> — e como o código muda muito pouco entre eles.
+  </blockquote>
+</section>
+
+<!-- 23 -->
+<section>
+  <div class="section-tag">Panorama dos 4 provedores</div>
+  <h2>Quem é quem</h2>
+  <div class="grid-4">
+    <div class="card">
+      <h4>OpenAI</h4>
+      <p>Pioneira. <code>gpt-4o</code>, <code>gpt-4o-mini</code>. Excelente em geral, ecossistema maduro, ótima documentação.</p>
+    </div>
+    <div class="card">
+      <h4>Google Gemini</h4>
+      <p><code>gemini-1.5-pro/flash</code>. Multimodal forte, contexto de 1M tokens, free tier generoso.</p>
+    </div>
+    <div class="card">
+      <h4>Groq ⚡</h4>
+      <p>Não treina modelos — <strong>roda</strong> open-source (Llama, Mixtral, Qwen) em chip próprio (LPU), <strong>5-10× mais rápido</strong>.</p>
+    </div>
+    <div class="card">
+      <h4>Hugging Face 🤗</h4>
+      <p>Inference API roda <strong>qualquer modelo open-source</strong> da plataforma. Você também pode subir o seu.</p>
+    </div>
+  </div>
+  <p class="footnote">Spoiler: os SDKs em Python são quase idênticos. Migrar entre provedores é geralmente trocar 3-4 linhas.</p>
+</section>
+
+<!-- 24 -->
+<section>
+  <div class="section-tag">Provedor 1 · OpenAI</div>
+  <h2>OpenAI — primeira chamada</h2>
+  <pre><code class="language-bash">pip install openai</code></pre>
+  <pre><code class="language-python">from openai import OpenAI
+client = OpenAI()                          # lê OPENAI_API_KEY
+
+resposta = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[
+        {"role": "system", "content": "Você é um professor paciente."},
+        {"role": "user",   "content": "Explique embedding em 1 frase."}
+    ],
+    temperature=0.7,
+    max_tokens=200,
+)
+
+print(resposta.choices[0].message.content)
+print(resposta.usage.total_tokens)         # quanto custou (tokens)</code></pre>
+  <p>💡 <strong>Sempre logue <code>resposta.usage</code></strong> em produção. É como você descobre se algo está consumindo demais.</p>
+</section>
+
+<!-- 25 -->
+<section>
+  <div class="section-tag">Provedor 2 · Gemini</div>
+  <h2>Google Gemini</h2>
+  <pre><code class="language-bash">pip install google-generativeai</code></pre>
+  <pre><code class="language-python">import os, google.generativeai as genai
+
+genai.configure(api_key=os.environ["GEMINI_API_KEY"])
+modelo = genai.GenerativeModel("gemini-1.5-flash")
+
+resposta = modelo.generate_content(
+    "Explique embedding em 1 frase, em PT-BR.",
+    generation_config={"temperature": 0.7, "max_output_tokens": 200}
+)
+print(resposta.text)</code></pre>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Diferenciais</h4>
+      <ul>
+        <li>🪟 Contexto de <strong>1M tokens</strong> (gemini-1.5-pro) — manda livro inteiro</li>
+        <li>🖼️ Multimodal de fábrica (imagem, áudio, vídeo)</li>
+        <li>💸 Free tier generoso</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Sintaxe diferente</h4>
+      <p>Usa <code>generate_content</code> em vez de <code>chat.completions</code>. Mas o conceito é o mesmo: input vai, texto volta.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 26 -->
+<section>
+  <div class="section-tag">Provedor 3 · Groq</div>
+  <h2>Groq ⚡ — velocidade absurda</h2>
+  <blockquote>
+    Groq <strong>não treina modelos</strong>. Fizeram um chip especializado (LPU) e usam pra rodar modelos open-source 5-10× mais rápido que outras APIs.
+  </blockquote>
+  <pre><code class="language-bash">pip install groq</code></pre>
+  <pre><code class="language-python">from groq import Groq
+client = Groq()                            # lê GROQ_API_KEY
+
+resposta = client.chat.completions.create(
+    model="llama-3.1-70b-versatile",       # Llama, Mixtral, Qwen, Gemma...
+    messages=[
+        {"role": "system", "content": "Você é um professor paciente."},
+        {"role": "user",   "content": "Explique embedding em 1 frase."}
+    ],
+    temperature=0.7, max_tokens=200,
+)
+print(resposta.choices[0].message.content)</code></pre>
+  <p class="footnote">👀 O SDK é <strong>idêntico ao da OpenAI</strong> de propósito. Trocar de OpenAI pra Groq = trocar 2 linhas.</p>
+</section>
+
+<!-- 27 -->
+<section>
+  <div class="section-tag">Provedor 4 · Hugging Face</div>
+  <h2>Hugging Face 🤗 — Inference API</h2>
+  <pre><code class="language-bash">pip install huggingface_hub</code></pre>
+  <pre><code class="language-python">from huggingface_hub import InferenceClient
+client = InferenceClient(token=os.environ["HF_TOKEN"])
+
+resposta = client.chat_completion(
+    model="meta-llama/Meta-Llama-3.1-8B-Instruct",
+    messages=[{"role": "user", "content": "Explique embedding em 1 frase."}],
+    max_tokens=200,
+)
+print(resposta.choices[0].message.content)</code></pre>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Quando vale a pena</h4>
+      <ul>
+        <li>🆓 Free tier para experimentar</li>
+        <li>🎛️ Modelos que <strong>não estão</strong> nos grandes provedores</li>
+        <li>🏷️ Você pode <strong>subir seu próprio modelo</strong> (Inference Endpoints)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Quando NÃO</h4>
+      <ul>
+        <li>🐢 Costuma ser <strong>mais lento</strong> que Groq/OpenAI</li>
+        <li>Modelos famosos: Groq atende melhor pra produção</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 28 -->
+<section>
+  <div class="section-tag">Comparativo &amp; Decisão</div>
+  <h2>Qual provedor escolher?</h2>
+  <table class="compare">
+    <tr><th></th><th>OpenAI</th><th>Gemini</th><th>Groq</th><th>HF</th></tr>
+    <tr><td>Qualidade top</td><td>⭐⭐⭐⭐⭐</td><td>⭐⭐⭐⭐⭐</td><td>⭐⭐⭐⭐</td><td>⭐⭐⭐ (varia)</td></tr>
+    <tr><td>Velocidade</td><td>⭐⭐⭐</td><td>⭐⭐⭐⭐</td><td>⭐⭐⭐⭐⭐</td><td>⭐⭐</td></tr>
+    <tr><td>Preço</td><td>$$</td><td>$</td><td>$</td><td>$ (free)</td></tr>
+    <tr><td>Contexto longo</td><td>⭐⭐⭐⭐</td><td>⭐⭐⭐⭐⭐</td><td>⭐⭐⭐</td><td>varia</td></tr>
+    <tr><td>Multimodal</td><td>✅</td><td>✅✅</td><td>limitado</td><td>varia</td></tr>
+    <tr><td>Open-source</td><td>❌</td><td>❌</td><td>✅ (roda OS)</td><td>✅✅</td></tr>
+  </table>
+  <div class="two-col-text" style="margin-top: 14px;">
+    <ul style="margin: 0;">
+      <li>🥇 <strong>Qualidade máxima</strong> → OpenAI gpt-4o ou Gemini 1.5 Pro</li>
+      <li>⚡ <strong>Velocidade</strong> → Groq</li>
+      <li>💰 <strong>Economia</strong> → gpt-4o-mini ou gemini-1.5-flash</li>
+    </ul>
+    <ul style="margin: 0;">
+      <li>📚 <strong>Documento gigante</strong> → Gemini 1.5 (1M tokens)</li>
+      <li>🔓 <strong>Open-source específico</strong> → HF ou Groq</li>
+      <li>🏥 <strong>Dados sensíveis</strong> → rodar local (não é o foco aqui)</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 29 -->
+<section>
+  <div class="section-tag">Prompt engineering</div>
+  <h2>4 regras + antes/depois</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>As 4 regras</h4>
+      <ol>
+        <li><strong>Específico</strong>: "resuma em 3 bullets em PT-BR" &gt; "resuma".</li>
+        <li><strong>Dê exemplos</strong> (few-shot): mostre 1-2 do formato que quer.</li>
+        <li><strong>Use o system prompt</strong>: papel, tom, restrições.</li>
+        <li><strong>Passo a passo</strong>: "pense em etapas antes de responder".</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4>❌ Prompt fraco</h4>
+      <pre><code class="language-text">Resuma isso aqui:
+[texto longo]</code></pre>
+      <h4 style="margin-top: 10px;">✅ Prompt forte</h4>
+      <pre><code class="language-text">Resuma o texto abaixo em
+exatamente 3 bullets, em
+PT-BR, focando nas ações
+práticas para o leitor.
+
+Texto:
+[texto longo]</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- 30 -->
+<section>
+  <div class="section-tag">Output estruturado</div>
+  <h2>Saída em JSON: do texto pro dado</h2>
+  <p>Muitas vezes você quer <strong>dados</strong>, não texto solto:</p>
+  <pre><code class="language-python">prompt = """Extraia do email abaixo:
+- nome do remetente
+- urgência (alta, média, baixa)
+- assunto principal
+
+Responda apenas em JSON válido, sem texto extra.
+
+Email:
+'''Oi, sou o João da TechCorp. Preciso falar urgente sobre o
+contrato que vence amanhã. Pode me ligar?'''
+"""
+resposta = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": prompt}],
+    response_format={"type": "json_object"},  # força JSON na OpenAI
+)
+import json
+dados = json.loads(resposta.choices[0].message.content)
+print(dados["urgência"])   # "alta"</code></pre>
+  <p class="footnote">💡 Gemini tem <code>response_mime_type="application/json"</code>. Em outros provedores, peça explicitamente "responda apenas JSON".</p>
+</section>
+
+<!-- 31 -->
+<section>
+  <div class="section-tag">Preview · Próxima aula</div>
+  <h2>Onde tudo isso se encontra: RAG 🧩</h2>
+  <blockquote>
+    <strong>RAG — Retrieval Augmented Generation.</strong> Você usa embeddings pra buscar e LLM pra responder. É assim que chatbots "conhecem" documentos sem precisar treinar nada.
+  </blockquote>
+  <div class="grid-2">
+    <div class="card">
+      <h4>O fluxo em 5 passos</h4>
+      <ol>
+        <li>📚 Você tem documentos (manuais, FAQ, políticas).</li>
+        <li>🔢 Vetoriza tudo com <strong>embeddings</strong> e guarda no vector DB.</li>
+        <li>❓ Usuário faz uma pergunta.</li>
+        <li>🔍 Busca os trechos mais parecidos com a pergunta.</li>
+        <li>🤖 Manda esses trechos + pergunta pro LLM responder.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4>Por que importa?</h4>
+      <ul>
+        <li>✅ Chatbot conhece <strong>seus</strong> dados sem re-treinar</li>
+        <li>✅ Reduz alucinação — modelo cita a fonte</li>
+        <li>✅ Atualizar a base = só re-indexar</li>
+      </ul>
+      <div style="margin-top: 14px; padding: 10px 14px; background: var(--accent); border-radius: 12px; color: #fff; font-size: 17px;">
+        🚀 <strong>Na próxima aula</strong> construímos um RAG completo do zero — hoje é o mapa mental.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 32 -->
+<section>
+  <div class="section-tag">Produção</div>
+  <h2>Boas práticas + armadilhas comuns</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>✅ Boas práticas</h4>
+      <ul>
+        <li>🔐 Chaves em variável de ambiente</li>
+        <li>📊 Logue tokens e custo de cada chamada</li>
+        <li>♻️ Retry com backoff (APIs caem)</li>
+        <li>⏱️ Defina timeout sempre</li>
+        <li>💾 Cache respostas iguais</li>
+        <li>👤 Não envie dados pessoais sem necessidade</li>
+        <li>🧪 Teste com prompts adversariais</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🪤 Armadilhas</h4>
+      <ul>
+        <li>🥴 <strong>Alucinação</strong>: inventa fato com confiança. Use RAG + cite fonte.</li>
+        <li>📏 <strong>Estourar contexto</strong>: histórico cresce, custo idem.</li>
+        <li>💸 <strong>Conta surpresa</strong>: defina <code>max_tokens</code> e teto de gasto.</li>
+        <li>🔄 <strong>Não-determinismo</strong>: em testes, use <code>temperature=0</code>.</li>
+        <li>🌍 Sem dizer o idioma, modelo gringo responde em inglês.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 33 -->
+<section>
+  <div class="section-tag">Fim do Módulo 2</div>
+  <h2>Recap: o que rola numa chamada de LLM</h2>
+  <ul>
+    <li>LLM = modelo que prevê a próxima palavra. APIs deixam isso a ~10 linhas de Python.</li>
+    <li>Toda chamada tem: <code>model</code>, <code>messages</code> (com roles), <code>temperature</code>, <code>max_tokens</code>.</li>
+    <li>O modelo <strong>não tem memória</strong> — você guarda o histórico no seu código.</li>
+    <li>Paga-se por <strong>token</strong>. Sempre meça antes de escalar.</li>
+    <li>4 provedores estudados: <strong>OpenAI, Gemini, Groq, Hugging Face</strong>. APIs quase idênticas.</li>
+    <li>Combinar embeddings + LLM = <strong>RAG</strong>, o padrão pra dar conhecimento próprio ao bot.</li>
+    <li>Em produção: chave segura, logs, retry, timeout, cache, teste adversarial.</li>
+  </ul>
+</section>
+
+<!-- ============================================================== -->
+<!-- ENCERRAMENTO (3 slides)                                         -->
+<!-- ============================================================== -->
+
+<!-- 34 -->
+<section class="title-slide closing-cover">
+  <div class="kicker">Encerramento</div>
+  <h1 class="hero">Recap geral</h1>
+</section>
+
+<!-- 35 -->
+<section>
+  <div class="section-tag">Em 6 frases</div>
+  <h2>Tudo o que vimos hoje</h2>
+  <ol>
+    <li>Computador só entende número, então transformamos texto em <strong>vetor</strong>.</li>
+    <li><strong>Embedding</strong> é um vetor que carrega significado, não apenas palavras.</li>
+    <li>Comparamos textos pela <strong>similaridade do cosseno</strong> entre seus embeddings.</li>
+    <li>Aplicações: busca semântica, classificação, recomendação, clustering, RAG.</li>
+    <li>LLMs são acessíveis via API — basta enviar <code>messages</code> e ajustar parâmetros.</li>
+    <li>Provedor depende do problema: <strong>OpenAI, Gemini, Groq, Hugging Face</strong> têm cada um seu lugar.</li>
+  </ol>
+  <blockquote>
+    🚀 Você agora consegue: explicar o que é um embedding, fazer busca semântica em ~20 linhas de Python, e chamar 4 provedores de LLM diferentes. <strong>É praticamente tudo o que se precisa pra prototipar IA hoje.</strong>
+  </blockquote>
+</section>
+
+<!-- 36 -->
+<section>
+  <div class="section-tag">Pra ir além</div>
+  <h2>Próximos passos 🚀</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>📖 Estudo</h4>
+      <ul>
+        <li><a href="https://huggingface.co/learn" target="_blank">Hugging Face Learn</a> — cursos gratuitos</li>
+        <li><a href="https://platform.openai.com/docs" target="_blank">OpenAI Docs</a></li>
+        <li><a href="https://ai.google.dev/" target="_blank">Google AI Studio</a> (Gemini)</li>
+        <li><a href="https://console.groq.com/docs" target="_blank">Groq Console Docs</a></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🛠️ Projetos pra praticar</h4>
+      <ul>
+        <li>Chatbot de FAQ com RAG</li>
+        <li>Classificador de e-mails</li>
+        <li>Gerador de resumos de PDFs</li>
+        <li>Buscador semântico das suas notas</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 37 -->
+<section class="title-slide closing-cover">
+  <div class="kicker">Obrigado!</div>
+  <h1 class="hero">Perguntas?</h1>
+  <p class="footnote">Boa sorte explorando o mundo dos LLMs! 🎓</p>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    transition: 'slide',
+    controls: true,
+    progress: true,
+    center: false,
+    plugins: [ RevealHighlight, RevealNotes ]
+  });
+</script>
+</body>
+</html>
